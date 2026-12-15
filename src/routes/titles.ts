@@ -18,7 +18,7 @@
 import { Router } from 'express';
 import * as titles from '../data/titles.js';
 import { NotFound, BadRequest } from '../middleware/errors.js';
-import { toActorDto, toSimilarMovieDto, toTitleDetailDto, toTitleDto, toTitleSummaryDto } from './dto.js';
+import { toActorDto, toEpisodesDto, toSimilarMovieDto, toTitleDetailDto, toTitleDto, toTitleSummaryDto } from './dto.js';
 import { isStructuredSearch, rejectUnknownTitleParams, validateStructuredSearch, validateTitleBrowse, validateTconst, validateTitleSearch, validateKeywordSearch } from '../validation.js';
 import { pageOf, searchLogUser } from "./pagination.js";
 import { paged } from "./pagination.js";
@@ -167,5 +167,17 @@ router.get('/:tconst/similar', async (req, res, next) => {
     res.json(paged(req, page, result.total, result.items.map(toSimilarMovieDto)));
   } catch (err) {
     next(err);
+  }
+});
+
+
+router.get('/:tconst/episodes', async (req, res, next) => {
+  try {
+    const page = pageOf(req.query as Record<string, unknown>);
+    const result = await titles.getEpisodes(res.locals.tconst, page.limit, page.offset);
+    if (!result) throw new NotFound("TItle not found");
+    res.json(paged(req, page, result.total, result.items.map(toEpisodesDto)));
+  } catch (error) {
+    next(error);
   }
 });

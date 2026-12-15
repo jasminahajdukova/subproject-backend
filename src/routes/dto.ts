@@ -34,7 +34,7 @@
  * - `UserSearchHistoryDto` / `toUserSearchHistoryDto` — one entry in a user's search history.
  */
 import { RatingHistoryEntry, UserRating } from '../data/ratings.js';
-import { Actor, SimilarMovie, Title, TitleDetail, TitleSummary } from '../data/titles.js';
+import { Actor, Episode, SimilarMovie, Title, TitleDetail, TitleSummary } from '../data/titles.js';
 import { User } from '../data/users.js';
 import { BookmarkTitle, BookmarkPerson } from '../data/bookmarks.js';
 import { UserSearchHistory } from '../data/search_history.js';
@@ -544,4 +544,11 @@ export function toUserSearchHistoryDto(items: UserSearchHistory[], uconst: numbe
     searchString: sh.searchString,
     createdAt:    sh.createdAt,
   }));
+}
+
+
+
+export function toEpisodesDto(e: Episode) {
+  const {tconst, ...rest} = e;
+  return {url: uri.title(tconst), ...rest};
 }

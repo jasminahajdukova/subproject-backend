@@ -147,6 +147,18 @@ export interface StructuredSearch {
   person:       string;
 }
 
+export interface Episode {
+  tconst:           string;
+  primaryTitle:     string;
+  isAdult:          boolean;
+  startYear:        number | null;
+  runtimeMinutes:   number | null;
+  posterUrl:        string | null;
+  plot:             string | null;
+  seasonNumber:     number | null;
+  episodeNumber:    number | null;
+}
+
 
 // ── Browse / filter ──────────────────────────────────────────────────────────
 
@@ -495,4 +507,41 @@ export async function searchStructured(
     [logAs, search.title, search.plot, search.character, search.person, limit, offset]);
   const total = rows.length > 0 ? rows[0].total : 0;
   return { items: rows.map(({ total: _, ...title }) => title), total };
+}
+
+
+
+export async function getEpisodes(tconst: string, limit: number, offset: number): Promise<{items: Episode[], total: number} | undefined> {
+  const [page, head] = await Promise.all([
+        pool.query<Episode>(`
+          SELECT  t.tconst,
+                  t.primary_title     as "primaryTitle",
+                  t.is_adult          as "isAdult",
+                  t.start_year        as "startYear",
+                  t.runtime_minutes   as "runtimeMinutes",
+                  t.poster_url        as "posterUrl",
+                  t.plot,
+                  e.season_number     as "seasonNumber",
+                  e.episode_number    as "episodeNumber",
+          FROM title_episodes e
+          JOIN titles t on t.tconst = e.tconst
+          where e.parent_tconst = $1
+          order by e.season_number nulls last, e.episode_number nulls last, t.tconst
+          limit $2 
+          offset $3`,
+          [tconst, limit, offset]),
+      pool.query<{found: boolean, total: number}>(
+        `SELECT exists (select 1 from titles where tconst = $1) as found,
+        (SELECT count(*)::int from title_episodes where parent_tconst = $1) as total`,
+        [tconst]
+      )
+  ]);
+
+  const {found, total} = head.rows[0];
+
+  if(!found) {
+    return undefined;
+  }
+  return { items: page.rows, total};
+  
 }
