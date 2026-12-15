@@ -33,6 +33,7 @@
  *   across title, plot, character and person fields; empty fields are ignored. Same logging
  *   behaviour as `searchText`.
  */
+import { off } from 'node:cluster';
 import { pool } from '../db.js';
 import { orderBy, Sort } from './sorting.js';
 
@@ -511,7 +512,7 @@ export async function searchStructured(
 
 
 
-export async function getEpisodes(tconst: string, limit: number, offset: number): Promise<{items: Episode[], total: number} | undefined> {
+export async function getEpisodes(tconst: string, limit: number, offset: number, season: number | undefined): Promise<{items: Episode[], total: number} | undefined> {
   const [page, head] = await Promise.all([
         pool.query<Episode>(`
           SELECT  t.tconst,
@@ -522,18 +523,19 @@ export async function getEpisodes(tconst: string, limit: number, offset: number)
                   t.poster_url        as "posterUrl",
                   t.plot,
                   e.season_number     as "seasonNumber",
-                  e.episode_number    as "episodeNumber",
+                  e.episode_number    as "episodeNumber"
           FROM title_episodes e
           JOIN titles t on t.tconst = e.tconst
-          where e.parent_tconst = $1
+          where e.parent_tconst = $1 and
+                ($4::int is null or e.season_number = $4::int)
           order by e.season_number nulls last, e.episode_number nulls last, t.tconst
           limit $2 
           offset $3`,
-          [tconst, limit, offset]),
+          [tconst, limit, offset, season ?? null]),
       pool.query<{found: boolean, total: number}>(
         `SELECT exists (select 1 from titles where tconst = $1) as found,
-        (SELECT count(*)::int from title_episodes where parent_tconst = $1) as total`,
-        [tconst]
+        (SELECT count(*)::int from title_episodes where parent_tconst = $1 and (($2::int is null or season_number = $2::int))) as total`,
+        [tconst, season ?? null]
       )
   ]);
 
@@ -544,4 +546,39 @@ export async function getEpisodes(tconst: string, limit: number, offset: number)
   }
   return { items: page.rows, total};
   
+}
+
+
+export interface Season {
+  seasonNumber:     number;
+  episodeCount:     number;
+}
+
+
+export async function getSeasons(tconst: string, limit: number, offset:number): Promise<{items: Season[], total: number} | undefined> {
+  const [page, head] = await Promise.all([
+    pool.query<Season>(`
+      select season_number as "seasonNumber",
+      count(*)::int as "episodeCount"
+      from title_episodes
+      where parent_tconst = $1 and season_number is not null
+      group by season_number
+      order by season_number
+      limit $2
+      offset $3`,
+      [tconst, limit, offset]),
+    pool.query<{found: boolean, total: number}>(`
+      select exists (select 1 from titles where tconst = $1) as found,
+      (select count(distinct season_number)::int from title_episodes where parent_tconst = $1) as total`,
+    [tconst])
+  ]);
+
+
+  const {found, total} = head.rows[0];
+
+  if(!found) {
+    return undefined;
+  }
+  return { items: page.rows, total};
+
 }
