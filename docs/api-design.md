@@ -150,6 +150,7 @@ Every list response has the same structure: `total` (the number of items in the 
 | `order` | string | `asc` | `asc` or `desc` |
 | `genre` | string | none | Only titles with this genre, for example `Drama` (1-100 characters, case-insensitive) |
 | `titleType` | string | none | Only titles of this type, for example `movie` or `tvSeries` (1-100 characters, case-insensitive) |
+| `excludeType` | string | none | Excludes out titles of selected type |
 
 **Browsing persons.** `GET /api/persons` accepts these parameters, also when it is narrowed by `name`. Persons without a name rating come last in both directions, and name, then id, breaks ties. An unknown `sort` or `order` gives status code 400.
 
