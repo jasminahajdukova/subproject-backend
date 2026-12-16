@@ -156,8 +156,9 @@ export interface StructuredSearch {
  * @property titleType - Only titles of this type.
  */
 export interface TitleFilter {
-  genre?:     string;
-  titleType?: string;
+  genre?:       string;
+  titleType?:   string;
+  excludeType?: string;
 }
 
 /** The fields `GET /api/titles` can be sorted by. Also used at runtime for validation. */
@@ -219,6 +220,10 @@ function whereOf(filter: TitleFilter, firstParam: number): { sql: string; params
     conditions.push(`EXISTS (SELECT 1 FROM genre_titles gt JOIN genres g ON g.gconst = gt.gconst
                              WHERE gt.tconst = t.tconst
                                AND lower(g.genre_name) = lower($${firstParam + params.length - 1}))`);
+  }
+  if (filter.excludeType !== undefined) {
+    params.push(filter.excludeType);
+    conditions.push(`lower(t.title_type) <> lower($${firstParam + params.length - 1})`);
   }
   return { sql: conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '', params };
 }

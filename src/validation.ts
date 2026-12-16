@@ -244,7 +244,7 @@ export function validateRating(body: unknown): number {
 // ── Titles ────────────────────────────────────────────────────────────────────
 
 /** Browse-mode parameters of `GET /api/titles` */
-const BROWSE_PARAMS = ['sort', 'order', 'genre', 'titleType'];
+const BROWSE_PARAMS = ['sort', 'order', 'genre', 'titleType', 'excludeType'];
 /** Keyword-search parameters of `GET /api/titles` */
 const KEYWORD_PARAMS = ['keywords', 'match'];
 /** Structured-search parameters of `GET /api/titles` */
@@ -280,7 +280,7 @@ export function validateTitleBrowse(query: Record<string, unknown>): TitleBrowse
   const errors: string[] = [];
 
   const browse: TitleBrowse = parseSort(query, TITLE_SORT_FIELDS, 'title', errors); // validate sort and order; errors are added to the shared array
-  for (const field of ['genre', 'titleType'] as const) {
+  for (const field of ['genre', 'titleType', 'excludeType'] as const) {
     const value = query[field];
     if (value === undefined) continue;
     if (typeof value !== 'string' || value.trim() === '' || value.trim().length > FILTER_MAX) {
