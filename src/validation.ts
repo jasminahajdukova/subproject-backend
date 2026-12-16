@@ -478,3 +478,14 @@ export function validateSerial(value: string): number | undefined {
   const number = Number(value);
   return number <= 2147483647 ? number : undefined; // fits a Postgres integer
 }
+
+
+export function validateSeason(value: unknown): number | undefined {
+  if (value === undefined) return undefined;
+
+  const season = (typeof value === 'string') ? validateSerial(value) : undefined;
+  
+  if (season === undefined) throw new BadRequest("Season must be a positive integer");
+
+  return season;
+}

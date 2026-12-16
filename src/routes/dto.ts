@@ -34,7 +34,7 @@
  * - `UserSearchHistoryDto` / `toUserSearchHistoryDto` — one entry in a user's search history.
  */
 import { RatingHistoryEntry, UserRating } from '../data/ratings.js';
-import { Actor, SimilarMovie, Title, TitleDetail, TitleSummary } from '../data/titles.js';
+import { Actor, Episode, Season, SimilarMovie, Title, TitleDetail, TitleSummary } from '../data/titles.js';
 import { User } from '../data/users.js';
 import { BookmarkTitle, BookmarkPerson } from '../data/bookmarks.js';
 import { UserSearchHistory } from '../data/search_history.js';
@@ -52,6 +52,7 @@ export const uri = {
   bookmarkTitle: (uconst: number, tconst: string) => `/api/users/${uconst}/bookmarks/titles/${tconst}`,
   bookmarkPerson: (uconst: number, nconst: string) => `/api/users/${uconst}/bookmarks/persons/${nconst}`,
   searchEntry: (uconst: string | number, sconst: string | number) => `/api/users/${uconst}/search-history/${sconst}`,
+  season: (tconst: string, seasonNumber: string | number) => `/api/titles/${tconst}/episodes?season=${seasonNumber}`,
 };
 
 
@@ -544,4 +545,26 @@ export function toUserSearchHistoryDto(items: UserSearchHistory[], uconst: numbe
     searchString: sh.searchString,
     createdAt:    sh.createdAt,
   }));
+}
+
+
+
+export function toEpisodesDto(e: Episode) {
+  const {tconst, ...rest} = e;
+  return {url: uri.title(tconst), ...rest};
+}
+
+
+export interface SeasonDto {
+  url:      string;
+  seasonNumber: number;
+  episodeCount: number;
+}
+
+export function toSeasonDto(tconst: string, season: Season): SeasonDto {
+  return {
+    url:    uri.season(tconst, season.seasonNumber),
+    seasonNumber: season.seasonNumber,
+    episodeCount: season.episodeCount,
+  };
 }
